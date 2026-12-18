@@ -1,0 +1,50 @@
+name: IR Pipeline CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify-ir-pipeline:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Syntax check all Python modules
+        run: |
+          python -m py_compile reader.py stemmer_tala.py preprocessing.py retrieval.py evaluasi_ir.py generate_500_dokumen.py main.py
+
+      - name: Generate 500-document corpus and verify IR evaluation (>= 9.5)
+        run: |
+          python generate_500_dokumen.py
+          python -c "
+          from reader import list_files
+          from retrieval import LMIndex
+          from evaluasi_ir import tuning_dirichlet_mu
+
+          idx = LMIndex()
+          for f in list_files('dokumen_500'):
+              idx.add_document(f['path'])
+          idx.build()
+          assert idx.N == 500, f'Expected 500 docs, got {idx.N}'
+
+          res = tuning_dirichlet_mu(idx)
+          terbaik = res['terbaik']
+          print('Best mu:', terbaik['mu'], 'MAP:', terbaik['map'], 'Score:', terbaik['skor_skala_10'])
+          assert terbaik['skor_skala_10'] >= 9.5, f'Score below 9.5: {terbaik[\"skor_skala_10\"]}'
+          "
