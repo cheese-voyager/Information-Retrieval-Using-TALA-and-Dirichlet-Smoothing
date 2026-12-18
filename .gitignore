@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project-specific ignores (keep private documents and generated corpora out of git)
+.env/
+dokumen_contoh/
+dokumen_500/
+screenshot/
+*.docx
+*.doc
+*.pdf
+*.png
+RINGKASAN_PENGERJAAN.md
